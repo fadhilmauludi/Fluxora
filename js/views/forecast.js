@@ -22,9 +22,13 @@
       return (
         (owner ? '' : ui.readonly('Rekomendasi ini dapat dipakai untuk persiapan gudang. Keputusan PO ada pada Owner.')) +
         '<div class="callout">Perkiraan dibuat dari <b>12 minggu penjualan</b> per model. Lonjakan tanggal kembar dipisahkan dulu supaya minggu biasa tidak ikut membengkak, lalu ditambahkan kembali bila <b>' + f.nextTwinLabel + '</b> jatuh dalam jendela produksi. Waktu tunggu maklon <b>' + set.leadTimeDays + ' hari</b>, ditinjau tiap <b>' + set.reviewDays + ' hari</b>, MOQ <b>' + set.moq + ' pcs</b>.</div>' +
+        (function () {
+          const acc = FX.forecast.accuracy();
+          return '<div class="callout">Parameter perataan dipilih otomatis per model lewat <b>uji mundur (backtest)</b>: sistem menebak penjualan ' + FX.forecast.HOLDOUT + ' minggu terakhir seolah belum terjadi, lalu memilih parameter dengan selisih terkecil. Rata-rata kesalahan perkiraan (MAPE) semua model: <b>' + (acc == null ? '—' : Math.round(acc * 100) + '%') + '</b>. Semakin kecil, semakin akurat.</div>';
+        })() +
 
         '<section class="panel scroll-x"><div class="panel-h"><h2>Semua model</h2><span class="meta">' + due.length + ' perlu dipesan. Pilih baris untuk melihat hitungannya.</span></div>' +
-        '<table class="t"><thead><tr><th>Model</th><th class="r">Laku / mgg</th><th>Stok + perjalanan vs titik pesan</th><th class="r">Stok cukup</th><th class="r">Rekomendasi</th><th class="r">Cara lama (+5%)</th><th>Status</th></tr></thead><tbody>' +
+        '<table class="t"><thead><tr><th>Model</th><th class="r">Laku / mgg</th><th>Stok + perjalanan vs titik pesan</th><th class="r">Stok cukup</th><th class="r">Rekomendasi</th><th class="r">Cara lama (+5%)</th><th class="r" title="Rata-rata kesalahan perkiraan pada uji mundur 4 minggu">Akurasi (MAPE)</th><th>Status</th></tr></thead><tbody>' +
         all
           .map((x) => {
             const w = Math.min(100, (x.position / Math.max(1, x.target)) * 100);
@@ -34,6 +38,7 @@
               '<td style="min-width:180px"><div class="cover-bar" title="posisi ' + x.position + ', titik pesan ' + x.reorderPoint + ', target ' + x.target + '"><span class="' + (x.status === 'pesan' ? 'crit' : '') + '" style="width:' + w + '%"></span><i class="rop" style="left:' + rop + '%"></i></div><div class="cover-meta">' + x.onHand + (x.onOrder ? ' + ' + x.onOrder : '') + ' / pesan di ' + x.reorderPoint + '</div></td>' +
               '<td class="r num">' + (x.weeksCover > 50 ? '—' : x.weeksCover.toFixed(1) + ' mgg') + '</td>' +
               '<td class="r num"><b>' + (x.recommend || '—') + '</b></td><td class="r num muted">' + (x.oldRule || '—') + '</td>' +
+              '<td class="r num">' + (x.mape == null ? '—' : Math.round(x.mape * 100) + '%') + '</td>' +
               '<td>' + (x.status === 'pesan' ? ui.lvl('serious', 'pesan') : x.status === 'pantau' ? ui.lvl('warning', 'pantau') : ui.lvl('good', 'aman')) + '</td></tr>'
             );
           })
@@ -56,6 +61,8 @@
         '<div class="muted" style="font-size:13px;margin-bottom:16px">' + (f.recommend ? 'Modal ' + FX.rp(f.capital) + ', tiba sekitar ' + FX.fmtDate(Date.now() + set.leadTimeDays * FX.DAY) : 'Stok dan PO terbuka masih di atas titik pesan (' + f.position + ' vs ' + f.reorderPoint + '). Tinjau kembali pada siklus berikutnya.') + '</div>' +
         '<table class="t" style="font-size:13px"><tbody>' +
         row('Laju penjualan (Holt)', f.perWeek.toFixed(1) + ' / mgg') +
+        row('Parameter hasil backtest', 'α ' + f.alpha + ' · β ' + f.beta) +
+        row('Akurasi (MAPE ' + FX.forecast.HOLDOUT + ' mgg)', f.mape == null ? '—' : Math.round(f.mape * 100) + '%' + (f.mapeBaseline != null && f.mapeBaseline > f.mape ? ' <span class="muted">(parameter tetap: ' + Math.round(f.mapeBaseline * 100) + '%)</span>' : '')) +
         row('Kebutuhan ' + (set.leadTimeDays + set.reviewDays) + ' hari', Math.round(f.demandCover - f.twinExtra) + ' pcs') +
         (f.twinExtra ? row('Tambahan ' + f.nextTwinLabel, '+' + f.twinExtra + ' pcs') : '') +
         row('Safety stock (z ' + set.serviceZ + ', σ ' + f.sigma.toFixed(1) + ')', '+' + f.safety + ' pcs') +

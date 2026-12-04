@@ -6,6 +6,9 @@
    + safety stock  = z · σ_weekly · √(lead time in weeks)
    − (on hand + already on order from the vendor)
    rounded up to the vendor MOQ and split across sizes by the observed mix.
+   The smoothing parameters are not fixed: for each model they are chosen by a
+   backtest (one-step-ahead forecasts over the last 4 weeks) and the model's
+   accuracy is reported as MAPE.
    The old rule ("last month + 5%") is computed alongside for comparison. */
 (function () {
   const FX = window.FX;
@@ -49,14 +52,48 @@
     return { level, trend, fitted };
   }
 
+  const ALPHAS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+  const BETAS = [0.05, 0.1, 0.15, 0.2, 0.3, 0.4];
+  const HOLDOUT = 4;
+  /** One-step-ahead MAPE over the last HOLDOUT weeks for given parameters. */
+  function backtestMape(values, alpha, beta) {
+    let err = 0;
+    let n = 0;
+    for (let t = values.length - HOLDOUT; t < values.length; t++) {
+      if (t < 3) continue;
+      const h = holt(values.slice(0, t), alpha, beta);
+      const fc = Math.max(0, h.level + h.trend);
+      const actual = values[t];
+      if (actual <= 0) continue;
+      err += Math.abs(actual - fc) / actual;
+      n++;
+    }
+    return n ? err / n : null;
+  }
+  /** Pick alpha and beta with the lowest backtest MAPE. */
+  function fit(values) {
+    let best = { alpha: 0.35, beta: 0.15, mape: backtestMape(values, 0.35, 0.15) };
+    const baseline = best.mape;
+    ALPHAS.forEach((a) =>
+      BETAS.forEach((b) => {
+        const m = backtestMape(values, a, b);
+        if (m != null && (best.mape == null || m < best.mape - 1e-9)) best = { alpha: a, beta: b, mape: m };
+      }),
+    );
+    best.baseline = baseline;
+    return best;
+  }
+
   FX.forecast = {
+    HOLDOUT,
     one(pid) {
       const st = FX.store.state;
       const set = st.settings;
       const product = FX.store.product(pid);
       const { series, sizes, twin } = weeklySeries(pid, 12);
       const base = series.map((x) => x.base);
-      const h = holt(base, 0.35, 0.15);
+      const fitRes = fit(base);
+      const h = holt(base, fitRes.alpha, fitRes.beta);
       const resid = base.map((v, i) => v - h.fitted[i]).slice(2);
       const sigma = Math.sqrt(FX.sum(resid, (r) => r * r) / Math.max(1, resid.length - 1));
       const perWeek = Math.max(0, h.level + h.trend);
@@ -112,12 +149,25 @@
         pid, product, series, next, perWeek, sigma, safety, demandCover, twinExtra, nextTwinLabel, twinAvg,
         onHand, onOrder, onOrderObj, position, reorderPoint, target, recommend, split, mix, sizeCover,
         oldRule, weeksCover, stockoutDate, last4,
+        alpha: fitRes.alpha, beta: fitRes.beta, mape: fitRes.mape, mapeBaseline: fitRes.baseline,
         status: recommend > 0 ? 'pesan' : weeksCover < L + R ? 'pantau' : 'aman',
         capital: recommend * product.cost,
       };
     },
     all() {
-      return FX.store.state.products.map((p) => this.one(p.id));
+      // forecast.all() runs on every render (menu badges); cache per state change.
+      const st = FX.store.state;
+      const key = st.seq + ':' + st.orders.length + ':' + st.pos.length + ':' + JSON.stringify(st.settings) + ':' + FX.dayKey(Date.now());
+      if (this._key !== key) {
+        this._key = key;
+        this._all = st.products.map((p) => this.one(p.id));
+      }
+      return this._all;
+    },
+    /** Average MAPE across models that have one. */
+    accuracy() {
+      const list = this.all().filter((f) => f.mape != null);
+      return list.length ? FX.sum(list, (f) => f.mape) / list.length : null;
     },
   };
 })();

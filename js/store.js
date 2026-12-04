@@ -18,13 +18,13 @@
   };
   // Which screens each role sees. Staff see their department's screens in view mode.
   const SCREENS = {
-    owner: ['ringkasan', 'stok', 'pesanan', 'masuk', 'keuangan', 'forecast', 'aktivitas', 'pengaturan', 'panduan'],
+    owner: ['ringkasan', 'stok', 'pesanan', 'masuk', 'keuangan', 'laporan', 'forecast', 'aktivitas', 'pengaturan', 'panduan'],
     pic_gudang: ['stok', 'pesanan', 'masuk', 'forecast', 'aktivitas', 'panduan'],
     pic_admin: ['pesanan', 'stok', 'aktivitas', 'pengaturan', 'panduan'],
-    pic_keuangan: ['keuangan', 'masuk', 'stok', 'aktivitas', 'panduan'],
+    pic_keuangan: ['keuangan', 'laporan', 'masuk', 'stok', 'aktivitas', 'panduan'],
     staf: ['pesanan', 'stok', 'forecast', 'panduan'],
     staf_admin: ['pesanan', 'stok', 'panduan'],
-    staf_keuangan: ['keuangan', 'stok', 'panduan'],
+    staf_keuangan: ['keuangan', 'laporan', 'stok', 'panduan'],
   };
   // Where a staff report lands: topic -> PIC who follows it up, and the screen it belongs to.
   const REPORT_TOPICS = {
@@ -326,6 +326,11 @@
       this.commit();
     },
 
+    /** Record a plain activity entry (exports, imports, account changes). */
+    logEvent(text) {
+      this._log(text, 'info');
+      this.commit();
+    },
     setProductImage(pid, url) {
       this.product(pid).img = url.trim();
       this._log('Foto produk ' + this.product(pid).sku + ' diperbarui.', 'info');

@@ -55,6 +55,7 @@
         '<span class="note">' + zero.length + ' ukuran habis, ' + low.length + ' menipis (≤ ' + st.settings.lowStock + ')</span>' +
         '<span style="flex:1"></span>' +
         FX.reports.button('stok') +
+        FX.importStock.button() +
         (canReceive ? '<a class="btn primary" href="#masuk" data-go="masuk">' + ui.icon('box', 15) + 'Catat barang masuk</a>' : '') +
         '</div>' +
 
@@ -81,6 +82,7 @@
       el.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => ((filter = b.dataset.f), FX.app.render())));
       el.querySelectorAll('[data-pid]').forEach((tr) => (tr.onclick = () => openProduct(tr.dataset.pid)));
       FX.reports.mount(el);
+      FX.importStock.mount(el);
       if (ref && S.product(ref)) {
         FX.app.ref = null;
         openProduct(ref);

@@ -1,12 +1,14 @@
-/* Login for the simulation. Accounts live in the browser and share one demo
-   password, so this is not a security boundary: the server-side login with a
-   password per account replaces it in Sprint 3. Basic safeguards still apply:
-   sessions end after a period of inactivity, repeated wrong passwords lock the
-   form for a short time, and menus are limited by role.
+/* Login. Every account has its own password, stored only as a salted SHA-256
+   hash (never as plain text). New accounts start with the initial password and
+   each user can change it; the Owner can reset an account back to the initial
+   password. Sessions end after a period of inactivity, repeated wrong passwords
+   lock the form for a short time, and menus are limited by role.
    The contract the rest of the app relies on is only FX.auth.session(). */
 (function () {
   const FX = window.FX;
   const KEY = 'fluxora.beckycoo.session';
+  const CRED = 'fluxora.beckycoo.cred';
+  const MIN_LEN = 8;
   const PASSWORD = 'beckycoo';
   const IDLE_MS = 30 * 60 * 1000; // session ends after 30 minutes without activity
   const REMEMBER_MS = 7 * 24 * 60 * 60 * 1000; // "Ingat saya": 7 days
@@ -30,6 +32,38 @@
   const findAccount = (email) => ACCOUNTS.find((a) => a.email === (ALIASES[email] || email));
 
   let memory = null; // fallback when storage is unavailable (sandboxed viewers)
+
+  // ---- per-account credentials: { email: { salt, hash, at } }
+  let credMem = {};
+  function creds() {
+    try {
+      return JSON.parse(localStorage.getItem(CRED) || '{}');
+    } catch (e) {
+      return credMem;
+    }
+  }
+  function saveCreds(c) {
+    credMem = c;
+    try {
+      localStorage.setItem(CRED, JSON.stringify(c));
+    } catch (e) {}
+  }
+  async function hash(salt, pw) {
+    const data = new TextEncoder().encode(salt + ':' + pw);
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Fallback for non-secure contexts (file://): FNV-1a, still never plain text.
+    let h = 0x811c9dc5;
+    data.forEach((b) => (h = Math.imul(h ^ b, 16777619) >>> 0));
+    return 'f' + h.toString(16);
+  }
+  async function verify(email, pw) {
+    const c = creds()[email];
+    if (!c) return pw === PASSWORD;
+    return (await hash(c.salt, pw)) === c.hash;
+  }
 
   const auth = (FX.auth = {
     ACCOUNTS,
@@ -58,21 +92,21 @@
       const s = auth.session();
       return s && findAccount(s.email);
     },
-    /** Returns null on success, or an error message written for the user. */
-    login(email, password, remember) {
+    /** Resolves to null on success, or an error message written for the user. */
+    async login(email, password, remember) {
       email = (email || '').trim().toLowerCase();
       if (!email || !password) return 'Silakan isi email dan kata sandi.';
       if (lockedUntil > Date.now()) return 'Terlalu banyak percobaan yang salah. Coba lagi dalam ' + Math.ceil((lockedUntil - Date.now()) / 1000) + ' detik.';
       const acc = findAccount(email);
       if (!acc) return 'Email ini belum terdaftar sebagai anggota tim Beckycoo. Periksa kembali penulisannya, atau pilih salah satu akun simulasi di bawah.';
-      if (password !== PASSWORD) {
+      if (!(await verify(acc.email, password))) {
         fails += 1;
         if (fails >= MAX_TRIES) {
           fails = 0;
           lockedUntil = Date.now() + LOCK_MS;
           return 'Kata sandi salah ' + MAX_TRIES + ' kali. Demi keamanan, formulir dikunci selama 30 detik.';
         }
-        return 'Kata sandi tidak sesuai. Untuk versi simulasi ini, semua akun memakai kata sandi beckycoo.';
+        return 'Kata sandi salah. Sisa percobaan: ' + (MAX_TRIES - fails) + '. Lupa kata sandi? Minta Owner mengatur ulang akun Anda.';
       }
       fails = 0;
       auth.expired = false;
@@ -83,6 +117,32 @@
       FX.store.setRole(acc.role, true);
       return null;
     },
+    /** Change the signed-in user's password. Resolves to null or an error message. */
+    async changePassword(oldPw, newPw, confirmPw) {
+      const acc = auth.account();
+      if (!acc) return 'Sesi telah berakhir. Silakan masuk kembali.';
+      if (!(await verify(acc.email, oldPw))) return 'Kata sandi lama tidak sesuai.';
+      if ((newPw || '').length < MIN_LEN) return 'Kata sandi baru minimal ' + MIN_LEN + ' karakter.';
+      if (newPw !== confirmPw) return 'Konfirmasi kata sandi baru tidak sama.';
+      if (newPw === oldPw) return 'Kata sandi baru harus berbeda dari kata sandi lama.';
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const c = creds();
+      c[acc.email] = { salt, hash: await hash(salt, newPw), at: Date.now() };
+      saveCreds(c);
+      return null;
+    },
+    /** Owner: put an account back on the initial password. */
+    resetPassword(email) {
+      const c = creds();
+      delete c[email];
+      saveCreds(c);
+    },
+    /** Short status text for the accounts table, or '' when still on the initial password. */
+    passwordInfo(email) {
+      const c = creds()[email];
+      return c ? 'diganti ' + FX.fmtDate(c.at) : '';
+    },
+    MIN_LEN,
     logout() {
       memory = null;
       try {
@@ -149,8 +209,8 @@
       go.classList.add('is-loading');
       go.setAttribute('aria-busy', 'true');
       // A short, honest delay so the button visibly answers the press.
-      setTimeout(() => {
-        const msg = auth.login(email.value, pass.value, document.getElementById('login-remember').checked);
+      setTimeout(async () => {
+        const msg = await auth.login(email.value, pass.value, document.getElementById('login-remember').checked);
         go.classList.remove('is-loading');
         go.removeAttribute('aria-busy');
         if (msg) {

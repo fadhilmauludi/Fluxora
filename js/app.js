@@ -12,6 +12,7 @@
     ['pesanan', 'Pesanan', 'Pesanan dari dua marketplace dalam satu antrean', 'bag'],
     ['masuk', 'Barang masuk', 'PO ke maklon dan penerimaan barang', 'box'],
     ['keuangan', 'Keuangan', 'Buku kas yang terisi sendiri dari stok dan pesanan', 'wallet'],
+    ['laporan', 'Laporan', 'Laporan penjualan bulanan, produk terlaris, stok, dan kas yang dapat diunduh', 'report'],
     ['forecast', 'Forecast', 'Berapa yang perlu dipesan ke maklon, dan kapan', 'trend'],
     ['aktivitas', 'Aktivitas', 'Jejak setiap perubahan dan setiap sinkronisasi', 'clock'],
     ['pengaturan', 'Pengaturan', 'Parameter, foto produk, hak akses', 'gear'],
@@ -55,8 +56,10 @@
         .join('') +
       '</div>' +
       '<div class="user-card"><span class="avatar">' + acc.initials + '</span><div style="min-width:0"><div class="nm">' + esc(acc.name) + '</div><div class="rl">' + esc(acc.email) + '</div></div>' +
+      '<button class="icon-btn-inverse" id="chpw" title="Ganti kata sandi" aria-label="Ganti kata sandi">' + ui.icon('lock', 18) + '</button>' +
       '<button class="icon-btn-inverse" id="logout" title="Keluar" aria-label="Keluar">' + ui.icon('logout', 18) + '</button></div>';
     document.getElementById('logout').onclick = logout;
+    document.getElementById('chpw').onclick = changePassword;
 
     const badge = notifs.filter((n) => !S.state.readNotifs[n.key]).length;
     const b = document.querySelector('.bell .badge');
@@ -111,6 +114,26 @@
     document.body.classList.remove('is-auth');
     app.screen = null;
     app.go(location.hash.slice(1) || allowed()[0]);
+  }
+  function changePassword() {
+    const f = (id, label) => '<label class="field full"><span>' + label + '</span><input type="password" id="' + id + '" autocomplete="' + (id === 'pw-old' ? 'current-password' : 'new-password') + '"></label>';
+    ui.drawer({
+      title: 'Ganti kata sandi',
+      sub: FX.auth.account().name + ' · minimal ' + FX.auth.MIN_LEN + ' karakter',
+      body: '<div class="form-grid">' + f('pw-old', 'Kata sandi lama') + f('pw-new', 'Kata sandi baru') + f('pw-new2', 'Ulangi kata sandi baru') + '</div><div id="pw-err" class="callout critical" style="margin-top:12px" hidden></div>',
+      foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="pw-save">Simpan kata sandi</button>',
+      onMount(d) {
+        d.querySelector('#pw-save').onclick = async () => {
+          const v = (id) => d.querySelector('#' + id).value;
+          const msg = await FX.auth.changePassword(v('pw-old'), v('pw-new'), v('pw-new2'));
+          const err = d.querySelector('#pw-err');
+          if (msg) return ((err.textContent = msg), (err.hidden = false));
+          ui.closeDrawer();
+          S.logEvent(FX.auth.account().name + ' mengganti kata sandi.');
+          ui.toast('Kata sandi berhasil diganti. Gunakan kata sandi baru saat masuk berikutnya.', '', 'Akun');
+        };
+      },
+    });
   }
   function logout() {
     if (FX.tour.active) FX.tour.stop();
@@ -307,7 +330,7 @@
         '<tr><td>Penyimpanan</td><td>Perubahan selama demo disimpan di browser yang sedang dipakai, lalu dapat dikembalikan ke kondisi awal kapan saja.</td></tr>' +
         '<tr><td>Isi data</td><td>Nama produk, harga, pembeli, dan transaksi adalah contoh, bukan data Beckycoo yang sebenarnya.</td></tr>' +
         '</tbody></table></div>' +
-        '<div class="callout">Integrasi dengan Shopee Open Platform dan Tokopedia Open API direncanakan pada sprint berikutnya.</div>',
+        '<div class="callout">Integrasi dengan Shopee Open Platform dan Tokopedia Open API menjadi tahap pengembangan lanjutan setelah proyek ini, karena memerlukan akun penjual resmi dan persetujuan akses API dari masing-masing marketplace.</div>',
       foot: (S.role === 'owner' ? '<button class="btn" id="sim-reset">Atur ulang data demo</button><span style="flex:1"></span>' : '') + '<button class="btn primary" data-close>Mengerti</button>',
       onMount(d) {
         const r = d.querySelector('#sim-reset');
