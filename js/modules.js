@@ -48,6 +48,7 @@
         ['Arti warna', 'Kotak kuning berarti stok menipis (sama dengan atau di bawah batas di Pengaturan). Kotak merah berarti habis; listing di kedua marketplace otomatis menjadi 0 sehingga pembeli tidak dapat checkout.'],
         ['Barang dalam perjalanan', 'Angka kecil bertanda + di bawah sel adalah jumlah yang sedang diproduksi maklon. Angka ini sudah diperhitungkan dalam forecast.'],
         ['Koreksi setelah opname', 'PIC Gudang membuka baris model, mengganti angka gudang sesuai hasil hitung fisik, menuliskan alasannya, lalu menyimpan. Selisihnya tercatat di Aktivitas.'],
+        ['Impor dari spreadsheet', 'PIC Gudang dan Owner dapat memindahkan hasil hitung fisik sekaligus lewat tombol Impor stok. Unduh templat, isi angka S sampai XL, unggah kembali, periksa pratinjau, lalu terapkan. Baris dengan SKU tidak dikenal atau angka tidak valid ditandai dan tidak diterapkan.'],
         ['Melaporkan selisih', 'Staf tidak mengubah angka sendiri. Gunakan tombol Laporkan selisih stok; laporan langsung masuk ke daftar Perlu perhatian milik PIC Gudang dan Owner.'],
       ],
       practice: [
@@ -129,6 +130,7 @@
         ['Entri otomatis', 'Penjualan dan biaya layanan marketplace tercatat saat pesanan diserahkan ke kurir. Biaya produksi tercatat saat barang dari maklon diterima.'],
         ['Entri manual', 'Hanya untuk transaksi di luar stok dan pesanan, seperti gaji, sewa, atau iklan. Hanya PIC Keuangan dan Owner yang dapat membuatnya.'],
         ['Rekonsiliasi otomatis', 'Tiga pemeriksaan berjalan setiap ada transaksi: stok sesuai mutasi, setiap pesanan terkirim memiliki entri penjualan dan biaya, dan setiap barang masuk memiliki biaya produksi. Centang hijau berarti cocok.'],
+        ['Laporan bulanan', 'Menu Laporan merangkum satu bulan: tren penjualan per bulan, produk terlaris beserta laba kotornya, ringkasan kas, dan stok akhir. Tekan Unduh Excel untuk bahan laporan keuangan, atau Cetak / simpan PDF untuk arsip.'],
         ['Melaporkan selisih kas', 'Staf Keuangan yang menemukan perbedaan dengan rekening atau pencairan marketplace mengirim laporan ke PIC Keuangan lewat tombol Laporkan selisih kas.'],
       ],
       practice: [
@@ -153,6 +155,7 @@
       goals: ['Membaca rekomendasi per model', 'Memahami titik pesan dan safety stock', 'Membuat PO dari rekomendasi (Owner)'],
       lessons: [
         ['Dari mana angkanya', 'Forecast membaca penjualan mingguan 12 minggu terakhir, menghitung tren, lalu memisahkan lonjakan tanggal kembar agar minggu biasa tidak ikut membengkak.'],
+        ['Seberapa akurat', 'Sistem menguji dirinya sendiri: penjualan 4 minggu terakhir ditebak seolah belum terjadi, lalu dipilih pengaturan dengan selisih terkecil. Rata-rata selisih itu ditampilkan sebagai MAPE; semakin kecil, semakin akurat.'],
         ['Titik pesan', 'Jika stok ditambah barang dalam perjalanan turun ke titik ini, saatnya memesan agar tidak kehabisan selama waktu produksi maklon.'],
         ['Safety stock', 'Cadangan untuk naik turunnya penjualan. Semakin tidak menentu penjualan suatu model, semakin besar cadangannya.'],
         ['Membuat PO', 'Owner menekan Buat PO pada model berlabel pesan. Jumlah per ukuran sudah terisi sesuai pola penjualan dan dibulatkan ke MOQ maklon; angkanya tetap dapat disesuaikan.'],
@@ -178,6 +181,7 @@
       lessons: [
         ['Tiga kelompok pengguna', 'Owner memiliki seluruh akses dan memutuskan PO. PIC mengedit data sesuai bagiannya. Staf bekerja dalam mode lihat, memvalidasi, lalu melaporkan kepada PIC.'],
         ['Alur laporan staf', 'Laporan dari Staf Gudang masuk ke PIC Gudang, dari Staf Admin Toko ke PIC Admin Toko, dan dari Staf Keuangan ke PIC Keuangan. Owner melihat semuanya. Setelah ditangani, PIC menekan Tandai selesai dan kejadian itu tercatat di Aktivitas.'],
+        ['Kata sandi pribadi', 'Setiap akun memiliki kata sandi sendiri yang disimpan dalam bentuk acak (hash), bukan teks biasa. Ganti kata sandi lewat ikon kunci di kartu akun, minimal 8 karakter. Jika lupa, minta Owner mengatur ulang lewat Pengaturan. Sesi berakhir otomatis setelah 30 menit tanpa aktivitas.'],
         ['Jejak aktivitas', 'Setiap perubahan mencatat siapa yang melakukan dan kapan. Halaman Aktivitas juga menampilkan setiap angka yang dikirim ke marketplace.'],
         ['Pengaturan dan data demo', 'Owner dapat mengubah waktu produksi, MOQ, batas stok menipis, dan biaya marketplace. Tombol Atur ulang data demo memuat kembali kondisi awal dari berkas data simulasi.'],
       ],
