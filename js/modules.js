@@ -72,6 +72,7 @@
       goals: ['Mengurutkan pekerjaan berdasarkan batas serah kurir', 'Menjalankan cek fisik, kemas, dan serahkan kurir', 'Membatalkan pesanan dengan benar', 'Melaporkan kendala pesanan atau listing'],
       lessons: [
         ['Satu antrean untuk dua marketplace', 'Pesanan dari Shopee dan Tokopedia masuk ke antrean yang sama, diurutkan dari batas serah kurir yang paling dekat. Kerjakan selalu dari baris paling atas.'],
+        ['Kapan stok berkurang', 'Stok dikurangi saat pesanan masuk, bukan saat dikemas. Begitu pembeli checkout di Shopee atau Tokopedia, unitnya langsung dicadangkan untuk pesanan itu, dan listing di kedua marketplace ikut turun agar tidak dibeli orang lain. Kemas dan Serahkan kurir hanya mengubah status pesanan. Jika pesanan dibatalkan, stok dikembalikan.'],
         ['Batas serah kurir', 'Merah berarti batas sudah lewat. Marketplace dapat membatalkan pesanan dengan alasan "penjual tidak mengatur pengiriman tepat waktu", yang menurunkan performa toko.'],
         ['Cek fisik, kemas, serahkan', 'Staf Gudang mengambil barang dan menekan Cek fisik. PIC Gudang menekan Kemas, lalu Serahkan kurir. Resi terkirim ke marketplace dan penjualan tercatat di buku kas.'],
         ['Pembatalan', 'PIC Admin Toko membuka detail pesanan, memilih alasan, lalu menekan Batalkan pesanan. Stok otomatis kembali ke kedua marketplace.'],

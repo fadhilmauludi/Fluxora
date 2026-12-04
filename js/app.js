@@ -329,6 +329,21 @@
     if (!FX.tour.maybeWelcome(r)) FX.arrivals.show(r);
   });
   enter();
+
+  // Inactivity timeout: activity extends the session; an expired one returns to the login page.
+  let lastTouch = 0;
+  const onActivity = () => {
+    if (Date.now() - lastTouch < 15000) return;
+    lastTouch = Date.now();
+    if (FX.auth.session()) FX.auth.touch();
+  };
+  ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, onActivity, { passive: true, capture: true }));
+  setInterval(() => {
+    if (document.body.classList.contains('is-auth') || FX.auth.session()) return;
+    logout();
+    ui.toast('Sesi berakhir karena tidak ada aktivitas selama 30 menit. Silakan masuk kembali.', 'warn', 'Keamanan');
+  }, 30000);
+
   const welcome = () => FX.auth.session() && FX.tour.maybeWelcome();
   if (FX.intro.shouldPlay()) FX.intro.play(welcome);
   else welcome();

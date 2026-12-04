@@ -164,14 +164,16 @@
         d.querySelector('#rc-go').onclick = () => {
           const { qty, tot } = recalc();
           if (!tot) return ui.toast('Isi jumlah untuk minimal satu ukuran.', 'bad');
-          S.receiveStock({
+          const costRaw = d.querySelector('#rc-c').value.trim();
+          const r = S.receiveStock({
             pid: pidOf(),
             qty,
-            unitCost: parseFloat(d.querySelector('#rc-c').value) || 0,
+            unitCost: costRaw === '' ? null : parseFloat(costRaw),
             vendor: po ? po.vendor : d.querySelector('#rc-v').value,
             poId: po ? po.id : null,
             note: d.querySelector('#rc-n').value.trim(),
           });
+          if (!r || !r.ok) return ui.toast((r && r.reason) || 'Data barang masuk belum lengkap.', 'bad');
           ui.closeDrawer();
           ui.toast(tot + ' pcs telah dicatat. Stok, listing di kedua marketplace, dan buku kas sudah diperbarui.', '', 'Barang masuk');
         };

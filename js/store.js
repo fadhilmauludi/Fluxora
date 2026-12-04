@@ -147,6 +147,10 @@
     // -------------------------------------------------------------- actions
     /** A marketplace sends an order. Returns {ok, order} or {ok:false, reason}. */
     placeOrder({ channel, items, buyer, courier, shipHours }) {
+      if (!FX.CHANNELS[channel]) return { ok: false, reason: 'Kanal penjualan tidak dikenal.' };
+      if (!Array.isArray(items) || !items.length) return { ok: false, reason: 'Pesanan tidak berisi barang.' };
+      const bad = items.find((it) => !this.product(it.pid) || !FX.SIZES.includes(it.size) || !Number.isInteger(it.qty) || it.qty < 1);
+      if (bad) return { ok: false, reason: 'Jumlah barang harus bilangan bulat minimal 1.' };
       const short = items.filter((it) => this.product(it.pid).stock[it.size] < it.qty);
       if (short.length) {
         const it = short[0];
@@ -237,10 +241,15 @@
     /** Goods arrive from the vendor. Stock up + production cost in the cash book. */
     receiveStock({ pid, qty, unitCost, vendor, poId, note }) {
       const p = this.product(pid);
+      if (!p || !qty) return { ok: false, reason: 'Produk tidak ditemukan.' };
+      if (FX.SIZES.some((s) => qty[s] != null && (!Number.isInteger(qty[s]) || qty[s] < 0))) return { ok: false, reason: 'Jumlah per ukuran harus bilangan bulat dan tidak boleh negatif.' };
+      if (unitCost == null || unitCost === '') return { ok: false, reason: 'Biaya satuan wajib diisi.' };
+      unitCost = Number(unitCost);
+      if (!Number.isFinite(unitCost) || unitCost < 0) return { ok: false, reason: 'Biaya satuan wajib diisi dan tidak boleh negatif.' };
       const total = FX.sizeTotal(qty);
-      if (!total) return;
+      if (!total) return { ok: false, reason: 'Isi jumlah barang yang diterima, minimal 1 pcs.' };
       FX.SIZES.forEach((s) => qty[s] && this._move(pid, s, qty[s], 'masuk', poId || null, null));
-      if (unitCost != null) p.cost = unitCost;
+      p.cost = unitCost;
       const po = poId && this.state.pos.find((x) => x.id === poId);
       if (po) {
         po.status = 'diterima';
@@ -250,6 +259,7 @@
       this._ledger('out', 'produksi', total * unitCost, 'Produksi ' + p.name + ' ' + p.color + ' — ' + total + ' pcs' + (vendor ? ', ' + vendor.split(' — ')[0] : ''), poId || 'GRN-' + Date.now().toString(36));
       this._log('Barang masuk ' + total + ' pcs ' + p.name + ' ' + p.color + (po ? ' (' + po.id + ')' : '') + '. Stok bertambah di Shopee & Tokopedia, biaya produksi ' + FX.rp(total * unitCost) + ' tercatat.' + (note ? ' Catatan: ' + note : ''), 'stock');
       this.commit();
+      return { ok: true };
     },
 
     /** Stock opname correction. Physical count wins; the difference is logged. */

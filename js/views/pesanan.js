@@ -17,7 +17,7 @@
 
   function actions(o) {
     const b = [];
-    if (o.status === 'baru' && S.can('order.pack')) b.push('<button class="btn sm" data-a="pack" data-id="' + o.id + '">Kemas</button>');
+    if (o.status === 'baru' && S.can('order.pack')) b.push('<button class="btn sm" data-a="pack" data-id="' + o.id + '" title="Mengubah status menjadi dikemas. Stok sudah dikurangi saat pesanan masuk.">Kemas</button>');
     if ((o.status === 'baru' || o.status === 'dikemas') && S.can('order.ship')) b.push('<button class="btn sm ' + (o.status === 'dikemas' ? 'primary' : '') + '" data-a="ship" data-id="' + o.id + '">' + ui.icon('truck', 14) + 'Serahkan kurir</button>');
     if (o.status === 'dikirim' && S.can('order.ship')) b.push('<button class="btn sm ghost" data-a="done" data-id="' + o.id + '">Tandai diterima</button>');
     if ((o.status === 'baru' || o.status === 'dikemas') && S.role === 'staf') b.push('<button class="btn sm ' + (o.checked ? '' : 'primary') + '" data-a="check" data-id="' + o.id + '">' + (o.checked ? ui.icon('check', 14) + 'Sudah dicek' : 'Cek fisik') + '</button>');

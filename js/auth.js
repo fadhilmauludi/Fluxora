@@ -1,10 +1,19 @@
-/* Login. A prototype: accounts live in the browser and the password is shared.
-   In production this is replaced by the real auth provider; the contract the
-   rest of the app relies on is only FX.auth.session() -> {email, name, role}. */
+/* Login for the simulation. Accounts live in the browser and share one demo
+   password, so this is not a security boundary: the server-side login with a
+   password per account replaces it in Sprint 3. Basic safeguards still apply:
+   sessions end after a period of inactivity, repeated wrong passwords lock the
+   form for a short time, and menus are limited by role.
+   The contract the rest of the app relies on is only FX.auth.session(). */
 (function () {
   const FX = window.FX;
   const KEY = 'fluxora.beckycoo.session';
   const PASSWORD = 'beckycoo';
+  const IDLE_MS = 30 * 60 * 1000; // session ends after 30 minutes without activity
+  const REMEMBER_MS = 7 * 24 * 60 * 60 * 1000; // "Ingat saya": 7 days
+  const MAX_TRIES = 5; // wrong passwords before the form locks
+  const LOCK_MS = 30 * 1000;
+  let fails = 0;
+  let lockedUntil = 0;
 
   // Simulation accounts, one per role. Grouped as on the "Kelompok pengguna" slide.
   const ACCOUNTS = [
@@ -25,12 +34,25 @@
   const auth = (FX.auth = {
     ACCOUNTS,
     session() {
-      if (memory) return memory;
-      try {
-        const raw = localStorage.getItem(KEY) || sessionStorage.getItem(KEY);
-        if (raw) memory = JSON.parse(raw);
-      } catch (e) {}
+      if (!memory) {
+        try {
+          const raw = localStorage.getItem(KEY) || sessionStorage.getItem(KEY);
+          if (raw) memory = JSON.parse(raw);
+        } catch (e) {}
+      }
+      if (memory && (!memory.exp || memory.exp < Date.now() || !findAccount(memory.email))) {
+        auth.logout();
+        auth.expired = true;
+      }
       return memory;
+    },
+    /** Push the inactivity deadline forward. Called on user activity. */
+    touch() {
+      if (!memory) return;
+      memory.exp = Date.now() + (memory.remember ? REMEMBER_MS : IDLE_MS);
+      try {
+        (memory.remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(memory));
+      } catch (e) {}
     },
     account() {
       const s = auth.session();
@@ -40,10 +62,21 @@
     login(email, password, remember) {
       email = (email || '').trim().toLowerCase();
       if (!email || !password) return 'Silakan isi email dan kata sandi.';
+      if (lockedUntil > Date.now()) return 'Terlalu banyak percobaan yang salah. Coba lagi dalam ' + Math.ceil((lockedUntil - Date.now()) / 1000) + ' detik.';
       const acc = findAccount(email);
       if (!acc) return 'Email ini belum terdaftar sebagai anggota tim Beckycoo. Periksa kembali penulisannya, atau pilih salah satu akun simulasi di bawah.';
-      if (password !== PASSWORD) return 'Kata sandi tidak sesuai. Untuk versi simulasi ini, semua akun memakai kata sandi beckycoo.';
-      memory = { email: acc.email, at: Date.now() };
+      if (password !== PASSWORD) {
+        fails += 1;
+        if (fails >= MAX_TRIES) {
+          fails = 0;
+          lockedUntil = Date.now() + LOCK_MS;
+          return 'Kata sandi salah ' + MAX_TRIES + ' kali. Demi keamanan, formulir dikunci selama 30 detik.';
+        }
+        return 'Kata sandi tidak sesuai. Untuk versi simulasi ini, semua akun memakai kata sandi beckycoo.';
+      }
+      fails = 0;
+      auth.expired = false;
+      memory = { email: acc.email, at: Date.now(), remember: !!remember, exp: Date.now() + (remember ? REMEMBER_MS : IDLE_MS) };
       try {
         (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(memory));
       } catch (e) {}
