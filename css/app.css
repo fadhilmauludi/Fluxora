@@ -661,8 +661,8 @@ body.is-auth .auth { display: grid; }
 .sync-cap { margin-top: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-on-inverse-muted); transition: opacity 200ms; min-height: 1.4em; }
 .sync-cap.swap { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { [data-n].tick, .hangtag-sizes .is-live.flash { animation: none; } .listing, .listing-ev, .sync-cap { transition: none; } }
-@media (max-height: 840px) and (min-width: 761px) { .auth-points { display: none; } }
-@media (max-height: 760px) and (min-width: 761px) { .auth-art h2 + p { display: none; } }
+@media (max-height: 840px) and (min-width: 861px) { .auth-points { display: none; } }
+@media (max-height: 760px) and (min-width: 861px) { .auth-art h2 + p { display: none; } }
 
 /* ---------------------------------------------------------------- Laporan */
 .report-bar { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; }
@@ -685,4 +685,29 @@ body.is-auth .auth { display: grid; }
   body.print-report .panel, body.print-report .kpis { box-shadow: none; break-inside: avoid; }
   body.print-report .kpis { grid-template-columns: repeat(5, 1fr); }
   body.print-report .grid.g-2 { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---- login: layout fixes for phones and very wide / zoomed-out screens */
+html.intro-lock, html.intro-lock body { overflow: hidden; overscroll-behavior: none; }
+.auth { min-height: 100vh; min-height: 100dvh; }
+@media (min-width: 861px) { .auth-art { height: 100vh; height: 100dvh; } }
+/* Keep the story block (illustration + copy) centred between brand and footer. */
+.auth-art .sync-scene { margin-top: auto; }
+.auth-art .auth-copy { margin-bottom: auto; }
+@media (min-width: 1600px) {
+  .auth { grid-template-columns: minmax(0, 1fr) minmax(560px, 1fr); }
+  .auth-art { align-items: center; }
+  .auth-art > .brand, .auth-art > .auth-art-foot { align-self: stretch; }
+  .auth-art > .sync-scene, .auth-art > .auth-copy { width: 100%; max-width: 680px; }
+  .auth-art .sync-scene { max-width: min(680px, calc((100vh - 460px) * 1.8)); }
+  .auth-art h2 { font-size: clamp(36px, 4.6vh, 52px); max-width: 18ch; }
+  .auth-form { max-width: 480px; }
+}
+@media (max-width: 860px) {
+  .auth-art .sync-scene { margin-top: 0; }
+  .auth-art .auth-copy { margin-bottom: 0; }
+  .auth-art p.auth-lead-m { display: block; margin-top: var(--space-2); font-size: var(--font-size-small); line-height: 1.5; }
+  .auth-form-wrap { padding-bottom: calc(var(--space-10) + env(safe-area-inset-bottom)); }
+  .auth-form input { font-size: 16px; } /* stops iOS from zooming into the field */
+  .demo-acc { min-height: 56px; }
 }

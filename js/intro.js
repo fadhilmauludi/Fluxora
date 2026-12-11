@@ -61,6 +61,10 @@
         '<button class="intro-skip" type="button">Lewati intro</button>' +
         '<span class="sr-only" aria-live="polite">Fluxora sedang dibuka.</span>';
       document.body.appendChild(el);
+      // The page behind must not scroll while the intro covers it (touch
+      // swipes on phones would otherwise leave the login form half scrolled).
+      const root = document.documentElement;
+      root.classList.add('intro-lock');
       const canvas = el.querySelector('canvas');
       const ctx = canvas.getContext('2d');
       const logoEl = el.querySelector('.intro-logo');
@@ -193,6 +197,8 @@
         el.classList.add('out');
         setTimeout(() => {
           el.remove();
+          root.classList.remove('intro-lock');
+          window.scrollTo(0, 0);
           if (onDone) onDone();
         }, 420);
       }

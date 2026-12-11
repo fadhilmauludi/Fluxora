@@ -236,7 +236,9 @@
   auth.show = function () {
     document.body.classList.add('is-auth');
     document.title = 'Masuk — Fluxora';
-    setTimeout(() => document.getElementById('login-email').focus(), 30);
+    window.scrollTo(0, 0);
+    // On phones focusing the field opens the keyboard and jumps the page.
+    if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) setTimeout(() => document.getElementById('login-email').focus({ preventScroll: true }), 30);
     playScene();
   };
 
@@ -275,6 +277,14 @@
     if (sceneOn) return;
     const root = document.getElementById('sync-scene');
     if (!root) return;
+    // Hidden on small screens: start the loop only once the scene is visible.
+    if (!root.getBoundingClientRect().width) {
+      if (!playScene.waiting) {
+        playScene.waiting = true;
+        window.addEventListener('resize', () => document.body.classList.contains('is-auth') && playScene());
+      }
+      return;
+    }
     sceneOn = true;
     layoutThreads(root);
     window.addEventListener('resize', () => layoutThreads(root));
@@ -291,7 +301,7 @@
     let stock = 14;
     let turn = 'shopee';
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const running = () => document.body.classList.contains('is-auth') && !document.hidden;
+    const running = () => document.body.classList.contains('is-auth') && !document.hidden && root.getBoundingClientRect().width > 0;
 
     function setNum(k, v) {
       const el = num(k);
@@ -307,6 +317,8 @@
     function travel(p, reverse, ms, dot) {
       dot = dot || pulse;
       return new Promise((done) => {
+        // Scene hidden (window resized to a phone layout): skip the motion.
+        if (!p.getAttribute('d') || !root.getBoundingClientRect().width) return setTimeout(done, ms);
         const len = p.getTotalLength();
         p.classList.add('is-hot');
         const t0 = performance.now();
